@@ -7,7 +7,6 @@ settings:
   base:
     SWIFT_VERSION: "5.9"
     IPHONEOS_DEPLOYMENT_TARGET: "16.0"
-    TARGETED_DEVICE_FAMILY: "1"
     CODE_SIGNING_ALLOWED: NO
     ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
 targets:
@@ -19,9 +18,19 @@ targets:
       - path: Assets.xcassets
     info:
       path: Info.plist
+      properties:
+        CFBundleName: AirCase80
+        CFBundleDisplayName: "AirCase 80"
+        CFBundleShortVersionString: "1.0.1"
+        CFBundleVersion: "2"
+        LSRequiresIPhoneOS: true
+        NSBluetoothAlwaysUsageDescription: "AirPods Pro 1 kutusunun yaklaşık şarj seviyesini yalnızca uygulama açıkken yakındaki Bluetooth sinyallerinden algılar."
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.chatin.aircase80
-        INFOPLIST_FILE: Info.plist
         GENERATE_INFOPLIST_FILE: NO
         CODE_SIGN_STYLE: Manual
+        TARGETED_DEVICE_FAMILY: "1"
