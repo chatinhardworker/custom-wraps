@@ -1,0 +1,12 @@
+name: AirCase macOS runner smoke test
+on:
+  push:
+    branches: [aircase80-ci]
+    paths: ['.github/workflows/aircase-smoke.yml']
+jobs:
+  mac:
+    runs-on: macos-15
+    steps:
+      - run: |
+          echo 'Mac runner ready'
+          xcodebuild -version
