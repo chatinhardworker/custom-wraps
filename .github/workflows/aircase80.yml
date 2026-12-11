@@ -1,0 +1,84 @@
+name: AirCase 80 unsigned IPA
+on:
+  push:
+    branches:
+      - aircase80-ci
+    paths:
+      - "AirCase80/**"
+      - ".github/workflows/aircase80.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ios-unsigned:
+    name: Build unsigned iPhone IPA
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+      - name: Generate app icon
+        run: |
+          mkdir -p AirCase80/Assets.xcassets/AppIcon.appiconset
+          cat > /tmp/aircase-icon.swift <<'SWIFT'
+          import AppKit
+          let canvas = NSImage(size: NSSize(width: 1024, height: 1024))
+          canvas.lockFocus()
+          NSColor(calibratedRed: 0.045, green: 0.09, blue: 0.17, alpha: 1).setFill()
+          NSRect(x: 0, y: 0, width: 1024, height: 1024).fill()
+          let font = NSFont.systemFont(ofSize: 405, weight: .bold)
+          let attributes: [NSAttributedString.Key: Any] = [
+            .font: font, .foregroundColor: NSColor(calibratedRed: 0.24, green: 0.94, blue: 0.73, alpha: 1)
+          ]
+          let label = "80" as NSString
+          let size = label.size(withAttributes: attributes)
+          label.draw(at: NSPoint(x: (1024 - size.width) / 2, y: (1024 - size.height) / 2),
+                     withAttributes: attributes)
+          canvas.unlockFocus()
+          guard let tiff = canvas.tiffRepresentation,
+                let bitmap = NSBitmapImageRep(data: tiff),
+                let png = bitmap.representation(using: .png, properties: [:]) else {
+            fatalError("Icon encoding failed")
+          }
+          try png.write(to: URL(fileURLWithPath:
+            "AirCase80/Assets.xcassets/AppIcon.appiconset/AppIcon.png"))
+          SWIFT
+          swift /tmp/aircase-icon.swift
+      - name: Generate Xcode project
+        working-directory: AirCase80
+        run: xcodegen generate
+      - name: Compile for physical iPhone (unsigned)
+        working-directory: AirCase80
+        run: |
+          set -o pipefail
+          xcodebuild -project AirCase80.xcodeproj \
+            -scheme AirCase80 \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY='' \
+            build
+      - name: Package IPA
+        working-directory: AirCase80
+        run: |
+          set -euo pipefail
+          test -d DerivedData/Build/Products/Release-iphoneos/AirCase80.app
+          mkdir -p Payload
+          cp -R DerivedData/Build/Products/Release-iphoneos/AirCase80.app Payload/
+          ditto -c -k --sequesterRsrc --keepParent Payload AirCase80-unsigned.ipa
+          unzip -l AirCase80-unsigned.ipa | grep 'Payload/AirCase80.app/Info.plist'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AirCase80-unsigned-ipa
+          path: AirCase80/AirCase80-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30
